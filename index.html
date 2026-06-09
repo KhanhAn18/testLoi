@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="vi" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bug Tracking System - Hệ Thống Quản Lý Lỗi</title>
+  
+  <!-- CSS Stylesheets -->
+  <!-- Bootstrap 5.3 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link href="style.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+    <div class="container-fluid px-4">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+        <i class="bi bi-bug-fill text-primary fs-3"></i>
+        <span class="fw-bold fs-4">BugTracker</span>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle fs-7">v1.0.0</span>
+      </a>
+      
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <!-- Theme Toggle Button -->
+        <button id="themeToggleBtn" class="btn btn-outline-secondary btn-sm rounded-circle p-2" type="button" title="Chuyển chế độ Sáng/Tối">
+          <i id="themeToggleIcon" class="bi bi-moon-fill fs-5"></i>
+        </button>
+        
+        <!-- Add Bug Button -->
+        <button class="btn btn-primary btn-sm px-3 d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#bugModal" id="btnAddNewBug">
+          <i class="bi bi-plus-lg"></i>
+          <span>Thêm lỗi mới</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Content Container -->
+  <div class="container-fluid px-4 py-4">
+    
+    <!-- Dashboard Stats Grid -->
+    <div class="row g-3 mb-4">
+      <!-- Total Bugs -->
+      <div class="col-12 col-sm-6 col-md-4 col-lg-2-4 col-xl">
+        <div class="custom-card p-3 h-100 stat-card-border-total stat-card-interactive" id="cardStatTotal">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <p class="text-muted small mb-1">Tổng số lỗi</p>
+              <h3 class="fw-bold mb-0" id="statTotalCount">0</h3>
+            </div>
+            <div class="bg-primary-subtle p-3 rounded-circle text-primary">
+              <i class="bi bi-bug fs-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- New Bugs -->
+      <div class="col-12 col-sm-6 col-md-4 col-lg-2-4 col-xl">
+        <div class="custom-card p-3 h-100 stat-card-border-new stat-card-interactive" id="cardStatNew">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <p class="text-muted small mb-1">Mới (New)</p>
+              <h3 class="fw-bold mb-0" id="statNewCount">0</h3>
+            </div>
+            <div class="bg-info-subtle p-3 rounded-circle text-info">
+              <i class="bi bi-plus-circle fs-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- In Progress Bugs -->
+      <div class="col-12 col-sm-6 col-md-4 col-lg-2-4 col-xl">
+        <div class="custom-card p-3 h-100 stat-card-border-progress stat-card-interactive" id="cardStatProgress">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <p class="text-muted small mb-1">Đang xử lý</p>
+              <h3 class="fw-bold mb-0" id="statProgressCount">0</h3>
+            </div>
+            <div class="bg-warning-subtle p-3 rounded-circle text-warning">
+              <i class="bi bi-gear-wide-connected fs-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Fixed / Retest Bugs -->
+      <div class="col-12 col-sm-6 col-md-4 col-lg-2-4 col-xl">
+        <div class="custom-card p-3 h-100 stat-card-border-fixed stat-card-interactive" id="cardStatFixed">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <p class="text-muted small mb-1">Chờ kiểm thử lại</p>
+              <h3 class="fw-bold mb-0" id="statFixedCount">0</h3>
+            </div>
+            <div class="bg-purple-subtle p-3 rounded-circle text-purple" style="color: var(--color-purple) !important; background-color: rgba(139, 92, 246, 0.15) !important;">
+              <i class="bi bi-check2-circle fs-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Closed Bugs -->
+      <div class="col-12 col-sm-6 col-md-4 col-lg-2-4 col-xl">
+        <div class="custom-card p-3 h-100 stat-card-border-closed stat-card-interactive" id="cardStatClosed">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <p class="text-muted small mb-1">Đã đóng (Closed)</p>
+              <h3 class="fw-bold mb-0" id="statClosedCount">0</h3>
+            </div>
+            <div class="bg-success-subtle p-3 rounded-circle text-success">
+              <i class="bi bi-archive fs-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filters, Search and Actions Panel -->
+    <div class="custom-card p-4 mb-4">
+      <div class="row g-3">
+        <!-- Search bar -->
+        <div class="col-12 col-lg-4">
+          <label class="form-label small fw-bold">Từ khóa tìm kiếm</label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-search"></i></span>
+            <input type="text" id="searchKeyword" class="form-control" placeholder="Tìm theo ID, tester, module, tiêu đề...">
+          </div>
+        </div>
+        
+        <!-- Filter Tester -->
+        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+          <label class="form-label small fw-bold">Người kiểm thử</label>
+          <select id="filterTester" class="form-select">
+            <option value="">Tất cả tester</option>
+          </select>
+        </div>
+
+        <!-- Filter Module -->
+        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+          <label class="form-label small fw-bold">Module</label>
+          <select id="filterModule" class="form-select">
+            <option value="">Tất cả module</option>
+          </select>
+        </div>
+
+        <!-- Filter Severity -->
+        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+          <label class="form-label small fw-bold">Mức độ nghiêm trọng</label>
+          <select id="filterSeverity" class="form-select">
+            <option value="">Tất cả mức độ</option>
+            <option value="Critical">Critical</option>
+            <option value="High">High</option>
+            <option value="Medium">Medium</option>
+            <option value="Low">Low</option>
+          </select>
+        </div>
+
+        <!-- Filter Status -->
+        <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+          <label class="form-label small fw-bold">Trạng thái lỗi</label>
+          <select id="filterStatus" class="form-select">
+            <option value="">Tất cả trạng thái</option>
+            <option value="New">New</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Fixed">Fixed</option>
+            <option value="Retest">Retest</option>
+            <option value="Closed">Closed</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Sorting and Bulk Actions row -->
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-3 pt-3 border-top border-light-subtle">
+        
+        <!-- Sort Control -->
+        <div class="d-flex align-items-center gap-2 col-12 col-sm-auto">
+          <span class="text-nowrap small fw-bold text-muted">Sắp xếp:</span>
+          <select id="sortControl" class="form-select form-select-sm" style="min-width: 180px;">
+            <option value="date-desc">Ngày tạo: Mới nhất</option>
+            <option value="date-asc">Ngày tạo: Cũ nhất</option>
+            <option value="sev-desc">Mức độ: Cao -> Thấp</option>
+            <option value="sev-asc">Mức độ: Thấp -> Cao</option>
+          </select>
+          <button class="btn btn-outline-secondary btn-sm text-nowrap" id="btnResetFilters" title="Đặt lại bộ lọc">
+            <i class="bi bi-arrow-counterclockwise"></i> Reset
+          </button>
+        </div>
+
+        <!-- Advanced File Operations -->
+        <div class="d-flex flex-wrap gap-2 justify-content-end align-items-center col-12 col-sm-auto">
+          <!-- Export Options -->
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-success d-flex align-items-center gap-1" id="btnExportExcel">
+              <i class="bi bi-file-earmark-excel"></i> Xuất Excel
+            </button>
+            <button type="button" class="btn btn-info text-white d-flex align-items-center gap-1" id="btnExportJSON">
+              <i class="bi bi-filetype-json"></i> Xuất JSON
+            </button>
+          </div>
+
+          <!-- Import Options -->
+          <div class="file-upload-wrapper btn btn-outline-success btn-sm d-flex align-items-center gap-1">
+            <i class="bi bi-file-earmark-arrow-up"></i> Nhập Excel
+            <input type="file" id="importExcelFile" accept=".xlsx, .xls">
+          </div>
+          
+          <div class="file-upload-wrapper btn btn-outline-info btn-sm d-flex align-items-center gap-1">
+            <i class="bi bi-file-earmark-arrow-up"></i> Nhập JSON
+            <input type="file" id="importJSONFile" accept=".json">
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Bugs Table Panel -->
+    <div class="custom-card p-0 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover table-custom mb-0">
+          <thead>
+            <tr>
+              <th scope="col" style="width: 110px;">Mã Lỗi</th>
+              <th scope="col" style="width: 120px;">Ngày Tạo</th>
+              <th scope="col">Mô Tả Lỗi / Tiêu Đề</th>
+              <th scope="col" style="width: 140px;">Tester</th>
+              <th scope="col" style="width: 140px;">Module</th>
+              <th scope="col" style="width: 150px;">Chức Năng</th>
+              <th scope="col" style="width: 120px;">Mức Độ</th>
+              <th scope="col" style="width: 120px;">Trạng Thái</th>
+              <th scope="col" class="text-center" style="width: 150px;">Hành Động</th>
+            </tr>
+          </thead>
+          <tbody id="bugsTableBody">
+            <!-- Dynamic data will be generated here -->
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- Table Empty State -->
+      <div class="text-center py-5 d-none" id="emptyStateContainer">
+        <i class="bi bi-clipboard-x text-muted display-4"></i>
+        <h5 class="mt-3 text-muted">Không tìm thấy lỗi nào trùng khớp</h5>
+        <p class="text-muted small">Hãy thử điều chỉnh bộ lọc hoặc từ khóa tìm kiếm</p>
+      </div>
+      
+      <!-- Table Footer / Count Info -->
+      <div class="d-flex justify-content-between align-items-center px-4 py-3 border-top border-light-subtle bg-body-tertiary">
+        <span class="small text-muted" id="tableBugsSummary">Hiển thị 0 lỗi trong tổng số 0 lỗi</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Create / Edit Bug Form -->
+  <div class="modal fade" id="bugModal" tabindex="-1" aria-labelledby="bugModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="bugModalLabel">Thêm Lỗi Mới</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="bugForm">
+          <div class="modal-body">
+            <input type="hidden" id="formAction" value="create">
+            
+            <div class="row g-3">
+              <!-- Bug ID (Read-only) -->
+              <div class="col-md-4">
+                <label for="bugId" class="form-label small fw-bold">Mã Lỗi (Tự sinh)</label>
+                <input type="text" class="form-control" id="bugId" readonly disabled value="BUG-XXX">
+              </div>
+              
+              <!-- Created Date -->
+              <div class="col-md-4">
+                <label for="bugCreatedDate" class="form-label small fw-bold">Ngày Tạo <span class="text-danger">*</span></label>
+                <input type="date" class="form-control" id="bugCreatedDate" required>
+              </div>
+
+              <!-- Status -->
+              <div class="col-md-4">
+                <label for="bugStatus" class="form-label small fw-bold">Trạng Thái <span class="text-danger">*</span></label>
+                <select class="form-select" id="bugStatus" required>
+                  <option value="New">New</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Fixed">Fixed</option>
+                  <option value="Retest">Retest</option>
+                  <option value="Closed">Closed</option>
+                </select>
+              </div>
+
+              <!-- Tester Name -->
+              <div class="col-md-4">
+                <label for="bugTester" class="form-label small fw-bold">Người Kiểm Thử <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="bugTester" placeholder="Nhập tên tester..." required list="testerSuggestions">
+                <datalist id="testerSuggestions"></datalist>
+              </div>
+
+              <!-- Module -->
+              <div class="col-md-4">
+                <label for="bugModule" class="form-label small fw-bold">Module / Module Lỗi <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="bugModule" placeholder="Ví dụ: Login, Payment..." required list="moduleSuggestions">
+                <datalist id="moduleSuggestions"></datalist>
+              </div>
+
+              <!-- Function/Form -->
+              <div class="col-md-4">
+                <label for="bugFunction" class="form-label small fw-bold">Form / Chức Năng <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="bugFunction" placeholder="Ví dụ: Nút thanh toán, Nhập OTP..." required>
+              </div>
+
+              <!-- Severity -->
+              <div class="col-md-12">
+                <label class="form-label small fw-bold">Mức Độ Lỗi <span class="text-danger">*</span></label>
+                <div class="d-flex flex-wrap gap-3">
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="bugSeverity" id="sevCritical" value="Critical" required>
+                    <label class="form-check-label text-danger fw-semibold" for="sevCritical">
+                      <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Critical</span> Lỗi cực kỳ nghiêm trọng
+                    </label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="bugSeverity" id="sevHigh" value="High">
+                    <label class="form-check-label text-warning fw-semibold" for="sevHigh">
+                      <span class="badge bg-warning-subtle text-warning border border-warning-subtle">High</span> Lỗi nghiêm trọng
+                    </label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="bugSeverity" id="sevMedium" value="Medium" checked>
+                    <label class="form-check-label text-primary fw-semibold" for="sevMedium">
+                      <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Medium</span> Lỗi trung bình
+                    </label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="bugSeverity" id="sevLow" value="Low">
+                    <label class="form-check-label text-secondary fw-semibold" for="sevLow">
+                      <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Low</span> Lỗi nhẹ
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Short Description / Title -->
+              <div class="col-md-12">
+                <label for="bugTitle" class="form-label small fw-bold">Tiêu Đề / Mô Tả Tóm Tắt Lỗi <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="bugTitle" placeholder="Mô tả tóm tắt ngắn gọn lỗi gặp phải..." required>
+              </div>
+
+              <!-- Steps to Reproduce -->
+              <div class="col-md-12">
+                <label for="bugSteps" class="form-label small fw-bold">Các Bước Tái Hiện Lỗi <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="bugSteps" rows="3" placeholder="1. Mở trang đăng nhập&#10;2. Nhấn nút đăng nhập mà không nhập gì&#10;3. Xem thông báo lỗi hiển thị..." required></textarea>
+              </div>
+
+              <!-- Expected Result -->
+              <div class="col-md-6">
+                <label for="bugExpected" class="form-label small fw-bold">Kết Quả Mong Muốn <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="bugExpected" rows="2" placeholder="Thông báo lỗi 'Vui lòng điền thông tin' phải xuất hiện..." required></textarea>
+              </div>
+
+              <!-- Actual Result -->
+              <div class="col-md-6">
+                <label for="bugActual" class="form-label small fw-bold">Kết Quả Thực Tế <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="bugActual" rows="2" placeholder="Hệ thống bị trắng màn hình và không báo gì..." required></textarea>
+              </div>
+
+              <!-- Notes -->
+              <div class="col-md-12">
+                <label for="bugNotes" class="form-label small fw-bold">Ghi Chú Thêm</label>
+                <textarea class="form-control" id="bugNotes" rows="2" placeholder="Ghi chú thêm (link ảnh/video, log chi tiết, môi trường test...)"></textarea>
+              </div>
+            </div>
+
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+            <button type="submit" class="btn btn-primary" id="btnSaveBug">Lưu thông tin</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: View Bug Details -->
+  <div class="modal fade" id="detailModal" tabindex="-1" aria-labelledby="detailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-light-subtle">
+          <div class="d-flex align-items-center gap-2">
+            <h5 class="modal-title fw-bold" id="detailModalLabel">Chi Tiết Lỗi</h5>
+            <span class="fs-6 fw-semibold text-muted" id="detailBugId">BUG-000</span>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          
+          <!-- Summary/Title Section -->
+          <div class="mb-4">
+            <h4 class="fw-bold mb-2 text-primary" id="detailTitle">Nút Đăng Nhập Không Phản Hồi Trên Safari</h4>
+            <div class="d-flex flex-wrap gap-2">
+              <span id="detailSeverityBadge" class="badge-severity">Critical</span>
+              <span id="detailStatusBadge" class="badge-status">New</span>
+            </div>
+          </div>
+
+          <!-- Metadata 2-column Grid -->
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+              <div class="ticket-section-title">Ngày Tạo</div>
+              <div class="ticket-value" id="detailCreatedDate">09/06/2026</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="ticket-section-title">Người Test</div>
+              <div class="ticket-value" id="detailTester">Nguyễn Văn A</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="ticket-section-title">Module</div>
+              <div class="ticket-value" id="detailModule">Authentication</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="ticket-section-title">Chức năng</div>
+              <div class="ticket-value" id="detailFunction">Form Đăng Nhập</div>
+            </div>
+          </div>
+
+          <!-- Full Description / Steps / Results Ticket -->
+          <div class="row g-3 mb-3">
+            <div class="col-12">
+              <div class="ticket-section-title">Các bước tái hiện</div>
+              <div class="ticket-value text-break" style="white-space: pre-wrap;" id="detailSteps">1. ...</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="ticket-section-title">Kết quả mong muốn</div>
+              <div class="ticket-value text-break" style="white-space: pre-wrap;" id="detailExpected">...</div>
+            </div>
+            <div class="col-12 col-md-6">
+              <div class="ticket-section-title">Kết quả thực tế</div>
+              <div class="ticket-value text-break" style="white-space: pre-wrap;" id="detailActual">...</div>
+            </div>
+            <div class="col-12">
+              <div class="ticket-section-title">Ghi chú thêm</div>
+              <div class="ticket-value text-break" style="white-space: pre-wrap;" id="detailNotes">...</div>
+            </div>
+          </div>
+
+        </div>
+        <div class="modal-footer bg-light-subtle d-flex justify-content-between">
+          <div>
+            <button type="button" class="btn btn-outline-danger" id="btnDetailDelete" data-id="">
+              <i class="bi bi-trash"></i> Xóa
+            </button>
+            <button type="button" class="btn btn-outline-primary ms-1" id="btnDetailEdit" data-id="">
+              <i class="bi bi-pencil"></i> Sửa Lỗi
+            </button>
+          </div>
+          <button type="button" class="btn btn-secondary px-4" data-bs-dismiss="modal">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Core JavaScript Libraries -->
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- SheetJS (XLSX parsing and creation) -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Main Logic JS -->
+  <script src="app.js"></script>
+</body>
+</html>
